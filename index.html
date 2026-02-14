@@ -1,0 +1,674 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ÍnterimGuard — Conciliação e Validação (Protótipo)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#0f1a2e; --panel2:#111f38;
+      --text:#e8eefc; --muted:#a9b6d5;
+      --border:rgba(232,238,252,.12);
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --accent:#7aa2ff;
+      --good:#2ecc71; --warn:#f39c12; --bad:#e74c3c;
+      --chip:rgba(122,162,255,.16);
+      --focus: rgba(122,162,255,.35);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:var(--sans); color:var(--text);
+      background: radial-gradient(1200px 900px at 10% 10%, rgba(122,162,255,.18), transparent 60%),
+                  radial-gradient(900px 700px at 90% 30%, rgba(46,204,113,.12), transparent 55%),
+                  radial-gradient(900px 700px at 70% 95%, rgba(243,156,18,.10), transparent 55%),
+                  var(--bg);
+      min-height:100vh;
+    }
+    .app{display:grid; grid-template-columns: 270px 1fr; min-height:100vh;}
+    .sidebar{
+      background: linear-gradient(180deg, rgba(255,255,255,.04), transparent 70%);
+      border-right:1px solid var(--border);
+      padding:18px 14px;
+      position:sticky; top:0; height:100vh;
+    }
+    .brand{
+      display:flex; align-items:center; gap:10px;
+      padding:10px 10px 14px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background: rgba(255,255,255,.03);
+      box-shadow: var(--shadow);
+    }
+    .logo{
+      width:34px;height:34px;border-radius:11px;
+      background: radial-gradient(circle at 30% 30%, #b9cbff, #6f93ff 60%, #3156c9);
+      box-shadow: 0 10px 25px rgba(122,162,255,.25);
+      flex:0 0 auto;
+    }
+    .brand h1{font-size:14px;margin:0;letter-spacing:.2px}
+    .brand p{margin:2px 0 0; font-size:12px; color:var(--muted)}
+    .nav{margin-top:14px; display:flex; flex-direction:column; gap:6px;}
+    .nav a{
+      display:flex; align-items:center; justify-content:space-between;
+      text-decoration:none; color:var(--text);
+      padding:10px 12px; border-radius:12px; border:1px solid transparent;
+    }
+    .nav a:hover{background: rgba(255,255,255,.03); border-color: var(--border);}
+    .nav a.active{background: rgba(122,162,255,.14); border-color: rgba(122,162,255,.28);}
+    .nav .pill{
+      font-size:12px; color:var(--muted);
+      border:1px solid var(--border);
+      padding:3px 8px; border-radius:999px;
+      background: rgba(255,255,255,.02);
+    }
+    .sidebar .foot{
+      position:absolute; left:14px; right:14px; bottom:14px;
+      border:1px solid var(--border);
+      border-radius:14px;
+      background: rgba(255,255,255,.02);
+      padding:10px 12px;
+      color:var(--muted);
+      font-size:12px;
+    }
+    .main{padding:18px 18px 24px;}
+    .topbar{
+      display:flex; align-items:center; justify-content:space-between; gap:12px;
+      padding:14px 14px;
+      border:1px solid var(--border);
+      border-radius:16px;
+      background: rgba(255,255,255,.03);
+      box-shadow: var(--shadow);
+    }
+    .titlewrap{display:flex; flex-direction:column; gap:4px;}
+    .titlewrap h2{margin:0; font-size:16px; letter-spacing:.2px;}
+    .crumb{color:var(--muted); font-size:12px;}
+    .filters{display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end}
+    .field{display:flex; flex-direction:column; gap:6px; min-width:150px;}
+    label{font-size:11px; color:var(--muted)}
+    select, input{
+      appearance:none;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background: rgba(15,26,46,.75);
+      color:var(--text);
+      outline:none;
+    }
+    input:focus, select:focus{box-shadow:0 0 0 3px var(--focus); border-color: rgba(122,162,255,.55);}
+    .actions{
+      display:flex; gap:8px; flex-wrap:wrap; align-items:flex-end; justify-content:flex-end;
+      margin-top:10px;
+    }
+    .btn{
+      cursor:pointer;
+      border:1px solid var(--border);
+      background: rgba(255,255,255,.02);
+      color:var(--text);
+      padding:10px 12px;
+      border-radius:12px;
+      font-weight:600;
+      font-size:12px;
+    }
+    .btn:hover{border-color: rgba(122,162,255,.35); background: rgba(122,162,255,.10);}
+    .btn.primary{border-color: rgba(122,162,255,.55); background: rgba(122,162,255,.18);}
+    .btn.danger{border-color: rgba(231,76,60,.55); background: rgba(231,76,60,.12);}
+    .layout{display:grid; grid-template-columns: 1.6fr 1fr; gap:14px; margin-top:14px; align-items:start;}
+    .card{
+      border:1px solid var(--border);
+      border-radius:16px;
+      background: rgba(255,255,255,.03);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .card .hd{
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px 14px;
+      background: rgba(255,255,255,.02);
+      border-bottom:1px solid var(--border);
+    }
+    .card .hd h3{margin:0; font-size:13px;}
+    .card .bd{padding:12px 14px;}
+    .kpis{display:flex; gap:10px; flex-wrap:wrap;}
+    .kpi{
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px 12px;
+      background: rgba(17,31,56,.55);
+      min-width: 150px;
+    }
+    .kpi .n{font-size:18px; font-weight:800;}
+    .kpi .t{font-size:12px; color:var(--muted); margin-top:2px;}
+    table{width:100%; border-collapse:separate; border-spacing:0; font-size:12px;}
+    thead th{
+      text-align:left; color:var(--muted); font-weight:700;
+      padding:10px 10px; border-bottom:1px solid var(--border);
+      background: rgba(17,31,56,.55); position:sticky; top:0;
+    }
+    tbody td{padding:10px 10px; border-bottom:1px solid var(--border); vertical-align:top;}
+    tbody tr{cursor:pointer; background: rgba(255,255,255,.01);}
+    tbody tr:hover{background: rgba(122,162,255,.08);}
+    tbody tr.selected{outline:2px solid rgba(122,162,255,.45); outline-offset:-2px; background: rgba(122,162,255,.12);}
+    .mono{font-family:var(--mono); font-size:11px; color:var(--muted);}
+    .chip{
+      display:inline-flex; align-items:center; gap:6px;
+      padding:4px 10px; border-radius:999px;
+      border:1px solid var(--border);
+      background: var(--chip);
+      color: var(--text);
+      font-size:11px; font-weight:700; white-space:nowrap;
+    }
+    .dot{width:8px;height:8px;border-radius:999px;background:var(--muted);}
+    .chip.good .dot{background:var(--good)}
+    .chip.warn .dot{background:var(--warn)}
+    .chip.bad .dot{background:var(--bad)}
+    .chips{display:flex; gap:6px; flex-wrap:wrap}
+    .panel{
+      border:1px solid var(--border);
+      background: rgba(17,31,56,.45);
+      border-radius:14px;
+      padding:10px 12px;
+    }
+    .panel h4{margin:0 0 6px; font-size:12px; color:var(--muted); font-weight:800; text-transform:uppercase; letter-spacing:.6px;}
+    .kv{display:grid; grid-template-columns: 1fr 1fr; gap:8px;}
+    .kv div{padding:8px 10px; border:1px solid var(--border); border-radius:12px; background: rgba(15,26,46,.55);}
+    .kv .k{font-size:11px; color:var(--muted)}
+    .kv .v{margin-top:3px; font-weight:800}
+    .list{display:flex; flex-direction:column; gap:8px;}
+    .file{
+      display:flex; align-items:center; justify-content:space-between; gap:10px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      padding:9px 10px;
+      background: rgba(15,26,46,.55);
+    }
+    .file .name{font-weight:800; font-size:12px;}
+    .file .meta{font-size:11px; color:var(--muted); margin-top:2px;}
+    .file .tag{font-size:11px; border:1px solid var(--border); padding:3px 8px; border-radius:999px; color:var(--muted);}
+    .toast{
+      position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+      background: rgba(15,26,46,.95);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      display:none; max-width: 90vw; font-size: 12px;
+    }
+    .toast.show{display:block; animation: pop .2s ease-out;}
+    @keyframes pop{from{transform:translateX(-50%) translateY(8px); opacity:.0} to{transform:translateX(-50%) translateY(0); opacity:1}}
+    @media (max-width: 1050px){
+      .app{grid-template-columns:1fr;}
+      .sidebar{position:relative; height:auto;}
+      .sidebar .foot{position:relative; left:auto; right:auto; bottom:auto; margin-top:12px;}
+      .layout{grid-template-columns:1fr;}
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="logo" aria-hidden="true"></div>
+        <div>
+          <h1>ÍnterimGuard</h1>
+          <p>Protótipo — Conciliação</p>
+        </div>
+      </div>
+
+      <nav class="nav" aria-label="Navegação">
+        <a href="#" aria-current="page" class="active"><span>Conciliação e Validação</span><span class="pill">MVP</span></a>
+        <a href="#"><span>Dashboard</span><span class="pill">v0</span></a>
+        <a href="#"><span>Provisionamento (71‑M)</span><span class="pill">v0</span></a>
+        <a href="#"><span>Pendências</span><span class="pill">v0</span></a>
+        <a href="#"><span>Relatórios/Minutas</span><span class="pill">v0</span></a>
+      </nav>
+
+      <div class="foot">
+        <div><b>Status:</b> protótipo local</div>
+        <div style="margin-top:6px">Sem back-end • Dados simulados</div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <div class="topbar">
+        <div class="titlewrap">
+          <h2>Tela de Conciliação e Validação</h2>
+          <div class="crumb">Lançamentos × Evidências × Extrato • trilha auditável (simulada)</div>
+        </div>
+
+        <div class="filters">
+          <div class="field">
+            <label for="cns">CNS</label>
+            <select id="cns">
+              <option value="*">Todos</option>
+              <option value="76034">76034</option>
+              <option value="76307">76307</option>
+              <option value="74195">74195</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="competencia">Competência</label>
+            <select id="competencia">
+              <option value="*">Todas</option>
+              <option value="2025-11">2025-11</option>
+              <option value="2025-10">2025-10</option>
+              <option value="2025-09">2025-09</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="status">Status</label>
+            <select id="status">
+              <option value="*">Todos</option>
+              <option value="conciliado">Conciliado</option>
+              <option value="divergente">Divergente</option>
+              <option value="sem_lastro">Sem lastro</option>
+            </select>
+          </div>
+          <div class="field" style="min-width:200px">
+            <label for="q">Busca (fornecedor/categoria/valor)</label>
+            <input id="q" placeholder="Ex.: aluguel, pix, 500,00..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button class="btn primary" id="btnConciliar">Conciliar</button>
+        <button class="btn" id="btnPendencia">Marcar pendência</button>
+        <button class="btn" id="btnJustificar">Justificar</button>
+        <button class="btn" id="btnExportar">Exportar CSV</button>
+        <button class="btn danger" id="btnLimpar">Limpar filtros</button>
+      </div>
+
+      <div class="layout">
+        <section class="card" aria-label="Lista de lançamentos">
+          <div class="hd">
+            <h3>Lançamentos</h3>
+            <div class="mono" id="count"></div>
+          </div>
+          <div class="bd" style="padding:0; max-height: 540px; overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th style="min-width:98px">Data</th>
+                  <th>Fornecedor</th>
+                  <th style="min-width:130px">Categoria</th>
+                  <th style="min-width:95px">Valor</th>
+                  <th style="min-width:145px">Status</th>
+                </tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <aside class="card" aria-label="Detalhes do lançamento">
+          <div class="hd">
+            <h3>Detalhes</h3>
+            <div class="mono" id="auditTrail"></div>
+          </div>
+          <div class="bd">
+            <div class="kpis" style="margin-bottom:10px">
+              <div class="kpi">
+                <div class="n" id="kpiConciliado">0</div>
+                <div class="t">Conciliados</div>
+              </div>
+              <div class="kpi">
+                <div class="n" id="kpiDivergente">0</div>
+                <div class="t">Divergentes</div>
+              </div>
+              <div class="kpi">
+                <div class="n" id="kpiSemLastro">0</div>
+                <div class="t">Sem lastro</div>
+              </div>
+            </div>
+
+            <div class="panel" style="margin-bottom:10px">
+              <h4>Lançamento selecionado</h4>
+              <div class="kv" id="kv">
+                <div><div class="k">ID</div><div class="v">—</div></div>
+                <div><div class="k">Status</div><div class="v">—</div></div>
+                <div><div class="k">Fornecedor</div><div class="v">—</div></div>
+                <div><div class="k">Valor</div><div class="v">—</div></div>
+                <div><div class="k">CNS</div><div class="v">—</div></div>
+                <div><div class="k">Competência</div><div class="v">—</div></div>
+              </div>
+              <div style="margin-top:10px" class="chips" id="tags"></div>
+            </div>
+
+            <div class="panel" style="margin-bottom:10px">
+              <h4>Evidências anexadas (simulado)</h4>
+              <div class="list" id="files"></div>
+            </div>
+
+            <div class="panel">
+              <h4>Observações / justificativa</h4>
+              <textarea id="note" rows="4" style="width:100%; resize:vertical; padding:10px 12px; border-radius:12px; border:1px solid var(--border); background: rgba(15,26,46,.55); color: var(--text); outline:none;"></textarea>
+              <div class="mono" style="margin-top:8px">Dica: registre a motivação (ex.: “diferença de R$ 100,00 entre documento e escrituração”).</div>
+            </div>
+
+          </div>
+        </aside>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const data = [
+      {id:"L-001", cns:"76034", comp:"2025-11", date:"2025-11-05", supplier:"Imobiliária Petrolina", category:"Aluguel", value:500.00, status:"divergente",
+        tags:["valor"], files:[
+          {name:"Contrato_aluguel.pdf", meta:"Anexo • 3 páginas", tag:"PDF"},
+          {name:"Comprovante_PIX.png", meta:"R$ 500,00 • 05/11/2025", tag:"IMG"}
+        ]},
+      {id:"L-002", cns:"76034", comp:"2025-11", date:"2025-11-11", supplier:"Depósito conta provisionamento", category:"Provisionamento 71‑M", value:7445.17, status:"conciliado",
+        tags:["depósito","extrato"], files:[
+          {name:"Memorial_calculo.pdf", meta:"Passivo estimado • 11/11/2025", tag:"PDF"},
+          {name:"Extrato_conta_especifica.pdf", meta:"Saldo e movimentação", tag:"PDF"}
+        ]},
+      {id:"L-003", cns:"76307", comp:"2025-10", date:"2025-10-28", supplier:"Rescisão colaborador (THRCT)", category:"Rescisões", value:9688.78, status:"sem_lastro",
+        tags:["sem_comprovante","assinatura_ausente"], files:[
+          {name:"Termo_homologacao_rescisao.pdf", meta:"Sem assinatura", tag:"PDF"}
+        ]},
+      {id:"L-004", cns:"74195", comp:"2025-09", date:"2025-09-14", supplier:"TI/LGPD", category:"Informática", value:3170.00, status:"divergente",
+        tags:["tomador_divergente"], files:[
+          {name:"NFS-e_TI.pdf", meta:"Tomador: Primeira Serventia", tag:"PDF"},
+          {name:"Extrato_pagamento.pdf", meta:"Pagador: Segunda Serventia", tag:"PDF"}
+        ]},
+      {id:"L-005", cns:"76307", comp:"2025-11", date:"2025-11-20", supplier:"Serviços gráficos", category:"Material/Expediente", value:46.50, status:"conciliado",
+        tags:["ok"], files:[
+          {name:"Recibo_servicos_graficos.pdf", meta:"R$ 46,50", tag:"PDF"}
+        ]},
+      {id:"L-006", cns:"74195", comp:"2025-10", date:"2025-10-02", supplier:"Site institucional", category:"Comunicação", value:367.50, status:"sem_lastro",
+        tags:["sem_nota"], files:[
+          {name:"(ausente)", meta:"Sem NF/recibo anexado", tag:"PEND"}
+        ]},
+    ];
+
+    const els = {
+      rows: document.getElementById('rows'),
+      count: document.getElementById('count'),
+      cns: document.getElementById('cns'),
+      comp: document.getElementById('competencia'),
+      status: document.getElementById('status'),
+      q: document.getElementById('q'),
+      toast: document.getElementById('toast'),
+      kv: document.getElementById('kv'),
+      tags: document.getElementById('tags'),
+      files: document.getElementById('files'),
+      note: document.getElementById('note'),
+      kConc: document.getElementById('kpiConciliado'),
+      kDiv: document.getElementById('kpiDivergente'),
+      kSem: document.getElementById('kpiSemLastro'),
+      auditTrail: document.getElementById('auditTrail'),
+      btnConc: document.getElementById('btnConciliar'),
+      btnPend: document.getElementById('btnPendencia'),
+      btnJust: document.getElementById('btnJustificar'),
+      btnExp: document.getElementById('btnExportar'),
+      btnClear: document.getElementById('btnLimpar'),
+    };
+
+    let filtered = [...data];
+    let selectedId = null;
+
+    function fmtMoney(n){ return n.toLocaleString('pt-BR',{style:'currency',currency:'BRL'}); }
+
+    function chipFor(status){
+      const map = {
+        conciliado:{cls:"good",label:"Conciliado"},
+        divergente:{cls:"warn",label:"Divergente"},
+        sem_lastro:{cls:"bad",label:"Sem lastro"},
+      };
+      const s = map[status] || {cls:"",label:status};
+      return `<span class="chip ${s.cls}"><span class="dot"></span>${s.label}</span>`;
+    }
+
+    function recomputeKpis(){
+      els.kConc.textContent = filtered.filter(x=>x.status==="conciliado").length;
+      els.kDiv.textContent  = filtered.filter(x=>x.status==="divergente").length;
+      els.kSem.textContent  = filtered.filter(x=>x.status==="sem_lastro").length;
+    }
+
+    function escapeHtml(str){
+      return String(str).replace(/[&<>"']/g, s => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[s]));
+    }
+
+    function render(){
+      els.rows.innerHTML = "";
+      filtered.forEach(row=>{
+        const tr=document.createElement('tr');
+        tr.dataset.id=row.id;
+        if (row.id===selectedId) tr.classList.add('selected');
+        tr.innerHTML = `
+          <td class="mono">${row.date}</td>
+          <td><div style="font-weight:800">${escapeHtml(row.supplier)}</div><div class="mono">CNS ${row.cns} • ${row.comp}</div></td>
+          <td>${escapeHtml(row.category)}</td>
+          <td style="font-weight:800">${fmtMoney(row.value)}</td>
+          <td>${chipFor(row.status)}</td>`;
+        tr.addEventListener('click', ()=>selectRow(row.id));
+        els.rows.appendChild(tr);
+      });
+      els.count.textContent = `${filtered.length} item(ns)`;
+      recomputeKpis();
+      if (!selectedId && filtered.length) selectRow(filtered[0].id);
+      if (selectedId && !filtered.some(r=>r.id===selectedId)){ selectedId=null; clearDetails(); }
+    }
+
+    function applyFilters(){
+      const cns=els.cns.value, comp=els.comp.value, st=els.status.value;
+      const q=(els.q.value||"").trim().toLowerCase();
+      filtered = data.filter(r=>{
+        if (cns!=="*" && r.cns!==cns) return false;
+        if (comp!=="*" && r.comp!==comp) return false;
+        if (st!=="*" && r.status!==st) return false;
+        if (q){
+          const hay = `${r.supplier} ${r.category} ${r.value}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+      render();
+    }
+
+    function clearDetails(){
+      els.kv.querySelectorAll('.v').forEach(v=>v.textContent="—");
+      els.tags.innerHTML="";
+      els.files.innerHTML=`<div class="mono">Selecione um lançamento para ver evidências.</div>`;
+      els.note.value="";
+      els.auditTrail.textContent="";
+    }
+
+    function selectRow(id){
+      selectedId=id;
+      document.querySelectorAll('tbody tr').forEach(tr=>tr.classList.toggle('selected', tr.dataset.id===id));
+      const row = filtered.find(r=>r.id===id) || data.find(r=>r.id===id);
+      if (!row){ clearDetails(); return; }
+      const statusLabel = row.status==="conciliado" ? "Conciliado" : row.status==="divergente" ? "Divergente" : "Sem lastro";
+      const values=[row.id,statusLabel,row.supplier,fmtMoney(row.value),row.cns,row.comp];
+      els.kv.querySelectorAll('.v').forEach((el,idx)=>el.textContent=values[idx] ?? "—");
+      els.tags.innerHTML = row.tags.map(t=>`<span class="chip"><span class="dot"></span>${escapeHtml(t)}</span>`).join("");
+      els.files.innerHTML = row.files.map(f=>`
+        <div class="file">
+          <div>
+            <div class="name">${escapeHtml(f.name)}</div>
+            <div class="meta">${escapeHtml(f.meta)}</div>
+          </div>
+          <span class="tag">${escapeHtml(f.tag)}</span>
+        </div>`).join("");
+      els.auditTrail.textContent = `Última ação: ${new Date().toLocaleString('pt-BR')}`;
+    }
+
+    function toast(msg){
+      els.toast.textContent=msg;
+      els.toast.classList.add('show');
+      clearTimeout(window.__t);
+      window.__t=setTimeout(()=>els.toast.classList.remove('show'), 2600);
+    }
+
+    function updateStatus(newStatus){
+      if (!selectedId){ toast("Selecione um lançamento."); return; }
+      const idx=data.findIndex(x=>x.id===selectedId);
+      if (idx<0) return;
+      data[idx].status=newStatus;
+      toast(`Status atualizado para: ${newStatus.replace("_"," ")}`);
+      applyFilters();
+    
+
+    /* ===========================
+       TESTES (console.log) — ÍnterimGuard
+       =========================== */
+
+    function tAssert(name, condition, details = "") {
+      if (condition) console.log(`✅ PASS: ${name}`);
+      else console.log(`❌ FAIL: ${name}${details ? " — " + details : ""}`);
+    }
+    function sleep(ms){ return new Promise(r => setTimeout(r, ms)); }
+
+    function getTableRowIds(){
+      return Array.from(document.querySelectorAll("#rows tr")).map(tr => tr.dataset.id);
+    }
+    function getSelectedId(){
+      const sel = document.querySelector("#rows tr.selected");
+      return sel ? sel.dataset.id : null;
+    }
+    function getKpis(){
+      return {
+        conc: Number(document.getElementById("kpiConciliado")?.textContent || 0),
+        div: Number(document.getElementById("kpiDivergente")?.textContent || 0),
+        sem: Number(document.getElementById("kpiSemLastro")?.textContent || 0),
+      };
+    }
+
+    async function runTests(){
+      console.log("=== SUÍTE DE TESTES — ÍnterimGuard (Conciliação) ===");
+
+      await sleep(150);
+      const initialRows = getTableRowIds();
+      tAssert("A1 - Tabela renderiza com ao menos 1 linha", initialRows.length > 0, `rows=${initialRows.length}`);
+
+      const initSelected = getSelectedId();
+      tAssert("A2 - Existe item selecionado automaticamente", !!initSelected, `selected=${initSelected}`);
+
+      const k0 = getKpis();
+      tAssert("A3 - KPIs somam total filtrado", (k0.conc + k0.div + k0.sem) === initialRows.length,
+              `kpis=${JSON.stringify(k0)} total=${initialRows.length}`);
+
+      const selCns = document.getElementById("cns");
+      const selComp = document.getElementById("competencia");
+      const selStatus = document.getElementById("status");
+      const q = document.getElementById("q");
+
+      selCns.value = "76034";
+      selCns.dispatchEvent(new Event("change"));
+      await sleep(120);
+      const rowsCns = getTableRowIds();
+      tAssert("B1 - Filtro CNS aplica", rowsCns.length > 0 && rowsCns.length <= initialRows.length);
+
+      selComp.value = "2025-11";
+      selComp.dispatchEvent(new Event("change"));
+      await sleep(120);
+      const rowsComp = getTableRowIds();
+      tAssert("B2 - Filtro Competência aplica", rowsComp.length > 0 && rowsComp.length <= rowsCns.length);
+
+      selStatus.value = "divergente";
+      selStatus.dispatchEvent(new Event("change"));
+      await sleep(120);
+      const rowsDiv = getTableRowIds();
+      tAssert("B3 - Filtro Status divergente aplica", rowsDiv.length >= 0 && rowsDiv.length <= rowsComp.length);
+
+      q.value = "aluguel";
+      q.dispatchEvent(new Event("input"));
+      await sleep(220);
+      const rowsSearch = getTableRowIds();
+      tAssert("B4 - Busca aplica", rowsSearch.length <= rowsDiv.length);
+
+      document.getElementById("btnLimpar").click();
+      await sleep(200);
+      const rowsReset = getTableRowIds();
+      tAssert("B5 - Limpar filtros restaura total", rowsReset.length === initialRows.length,
+              `reset=${rowsReset.length} initial=${initialRows.length}`);
+
+      const anyId = rowsReset[0];
+      const rowEl = document.querySelector(`#rows tr[data-id="${anyId}"]`);
+      rowEl.click();
+      await sleep(80);
+      tAssert("C1 - Clique seleciona item", getSelectedId() === anyId, `selected=${getSelectedId()}`);
+
+      const kvText = Array.from(document.querySelectorAll("#kv .v")).map(x => x.textContent.trim());
+      tAssert("C2 - Painel populado (ID != '—')", kvText[0] && kvText[0] !== "—", `kv0=${kvText[0]}`);
+
+      const filesCount = document.querySelectorAll("#files .file").length;
+      tAssert("C3 - Evidências renderizam (>=0)", filesCount >= 0, `files=${filesCount}`);
+
+      document.getElementById("btnConciliar").click();
+      await sleep(160);
+      const afterConc = Array.from(document.querySelectorAll("#kv .v"))[1]?.textContent || "";
+      tAssert("D1 - Conciliar atualiza status", /Conciliado/i.test(afterConc), `status=${afterConc}`);
+
+      document.getElementById("btnPendencia").click();
+      await sleep(160);
+      const afterPend = Array.from(document.querySelectorAll("#kv .v"))[1]?.textContent || "";
+      tAssert("D2 - Marcar pendência atualiza status", /Sem lastro/i.test(afterPend), `status=${afterPend}`);
+
+      const note = document.getElementById("note");
+      note.value = "Teste automático: justificativa registrada.";
+      document.getElementById("btnJustificar").click();
+      await sleep(120);
+      const trail = document.getElementById("auditTrail")?.textContent || "";
+      tAssert("D3 - Justificar atualiza trilha", /justificativa/i.test(trail), `trail=${trail}`);
+
+      try{
+        document.getElementById("btnExportar").click();
+        tAssert("E1 - Exportar CSV executa (sem erro)", true);
+      } catch(e){
+        tAssert("E1 - Exportar CSV executa (sem erro)", false, String(e));
+      }
+
+      console.log("=== FIM DA SUÍTE DE TESTES ===");
+    }
+
+    runTests();
+
+}
+
+    function exportCsv(){
+      const header=["id","cns","competencia","data","fornecedor","categoria","valor","status"];
+      const rows=filtered.map(r=>[r.id,r.cns,r.comp,r.date,r.supplier,r.category,r.value.toFixed(2),r.status]);
+      const csv=[header, ...rows].map(line=>line.map(cell=>{
+        const s=String(cell).replaceAll('"','""');
+        return `"${s}"`;
+      }).join(";")).join("\n");
+
+      const blob=new Blob([csv], {type:"text/csv;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement('a');
+      a.href=url;
+      a.download=`interimguard_conciliacao_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+      toast("CSV exportado.");
+    }
+
+    [els.cns, els.comp, els.status].forEach(el=>el.addEventListener('change', applyFilters));
+    els.q.addEventListener('input', ()=>{ clearTimeout(window.__q); window.__q=setTimeout(applyFilters, 120); });
+
+    els.btnConc.addEventListener('click', ()=>updateStatus('conciliado'));
+    els.btnPend.addEventListener('click', ()=>updateStatus('sem_lastro'));
+    els.btnJust.addEventListener('click', ()=>{
+      if(!selectedId){ toast("Selecione um lançamento."); return; }
+      const note=(els.note.value||"").trim();
+      toast(note ? "Justificativa registrada (simulado)." : "Digite uma justificativa antes.");
+      els.auditTrail.textContent = `Última ação: justificativa • ${new Date().toLocaleString('pt-BR')}`;
+    });
+    els.btnExp.addEventListener('click', exportCsv);
+    els.btnClear.addEventListener('click', ()=>{
+      els.cns.value="*"; els.comp.value="*"; els.status.value="*"; els.q.value="";
+      applyFilters(); toast("Filtros limpos.");
+    });
+
+    applyFilters();
+  </script>
+</body>
+</html>
